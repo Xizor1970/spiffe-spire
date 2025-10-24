@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: database
+  namespace: default
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: database
+  namespace: default
+  labels:
+    app: database
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: database
+  template:
+    metadata:
+      labels:
+        app: database
+    spec:
+      serviceAccountName: database
+      containers:
+      - name: database
+        image: localhost:5000/database:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 50051
+          name: grpc
+        volumeMounts:
+        # Mount the SPIRE agent socket
+        - name: spire-agent-socket
+          mountPath: /run/spire/sockets
+          readOnly: true
+        env:
+        - name: SPIRE_SOCKET_PATH
+          value: "unix:///run/spire/sockets/agent.sock"
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "128Mi"
+            cpu: "200m"
+        livenessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - "pidof database"
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - "pidof database"
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      # SPIRE agent socket volume
+      # This can be provided by:
+      # 1. SPIFFE CSI Driver (recommended)
+      # 2. HostPath mount
+      # 3. emptyDir with sidecar (for testing)
+      - name: spire-agent-socket
+        csi:
+          driver: "csi.spiffe.io"
+          readOnly: true
+        # Alternative for environments without CSI driver:
+        # hostPath:
+        #   path: /run/spire/sockets
+        #   type: Directory
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: database
+  namespace: default
+  labels:
+    app: database
+spec:
+  selector:
+    app: database
+  ports:
+  - port: 50051
+    targetPort: 50051
+    protocol: TCP
+    name: grpc
+  type: ClusterIP

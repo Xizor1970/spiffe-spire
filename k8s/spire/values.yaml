@@ -1,0 +1,130 @@
+# SPIRE Helm Chart Values
+# This configuration sets up SPIRE for local Kubernetes development
+
+global:
+  spiffe:
+    # Trust domain for SPIFFE IDs
+    trustDomain: "example.org"
+    # Cluster name
+    clusterName: "demo-cluster"
+
+# SPIRE Server Configuration
+spire-server:
+  # Enable the SPIRE server
+  enabled: true
+
+  # Number of replicas
+  replicaCount: 1
+
+  # Persistence for SPIRE server data
+  persistence:
+    enabled: true
+    size: 1Gi
+    accessMode: ReadWriteOnce
+
+  # Service configuration
+  service:
+    type: ClusterIP
+    port: 8081
+
+  # Configure the trust domain
+  trustDomain: "example.org"
+
+  # Node attestor plugins
+  nodeAttestor:
+    k8sPsat:
+      enabled: true
+      serviceAccountAllowList:
+        - "spire-system:spire-agent"
+
+  # Configure data store (SQLite for demo, use PostgreSQL for production)
+  dataStore:
+    sql:
+      databaseType: sqlite3
+      connectionString: "/run/spire/data/datastore.sqlite3"
+
+  # Workload attestor plugins
+  workloadAttestors:
+    - k8s
+    - unix
+
+  # Key manager (disk for demo, use AWS KMS/GCP KMS for production)
+  keyManager:
+    disk:
+      enabled: true
+
+  # Configure upstream authority (self-signed for demo)
+  upstreamAuthority:
+    disk:
+      enabled: true
+      cert_file_path: "/run/spire/ca/ca.crt"
+      key_file_path: "/run/spire/ca/ca.key"
+
+  # Configure CA subject
+  ca:
+    subject:
+      country: "US"
+      organization: "SPIFFE Demo"
+      commonName: "SPIRE CA"
+
+  # Configure CA TTL (default is 24 hours for SVIDs)
+  caTTL: "24h"
+
+  # Configure default SVID TTL
+  defaultSVIDTTL: "1h"
+
+# SPIRE Agent Configuration
+spire-agent:
+  # Enable the SPIRE agent
+  enabled: true
+
+  # Deploy as DaemonSet to run on all nodes
+  kind: DaemonSet
+
+  # Socket path for workload API
+  socketPath: "/run/spire/sockets/agent.sock"
+
+  # Server connection
+  server:
+    address: "spire-server"
+    port: 8081
+
+  # Node attestor (use k8s_psat for Kubernetes)
+  nodeAttestor:
+    k8sPsat:
+      enabled: true
+      cluster: "demo-cluster"
+
+  # Workload attestor plugins
+  workloadAttestors:
+    k8s:
+      enabled: true
+      skipKubeletVerification: true  # For local development only
+    unix:
+      enabled: true
+
+  # Mount the agent socket to workload pods
+  hostPath:
+    - name: spire-agent-socket
+      hostPath: /run/spire/sockets
+      mountPath: /run/spire/sockets
+      readOnly: false
+
+# SPIFFE CSI Driver (for mounting SPIRE socket into pods)
+spiffe-csi-driver:
+  enabled: true
+
+  # Socket path
+  agentSocketPath: "/run/spire/sockets/agent.sock"
+
+  # Node driver registrar
+  nodeDriverRegistrar:
+    enabled: true
+
+# SPIRE OIDC Discovery Provider (optional, for OIDC federation)
+spire-oidc-discovery-provider:
+  enabled: false
+
+# Ingress configuration (disabled for local development)
+ingress:
+  enabled: false

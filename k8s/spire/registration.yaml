@@ -1,0 +1,71 @@
+# SPIRE Workload Registration Entries
+# These entries define which workloads receive which SPIFFE IDs
+
+# This file contains the registration entries that will be created
+# using the spire-server entry create command
+
+---
+# Chat Agent Service Registration
+# SPIFFE ID: spiffe://example.org/chat-agent
+# Selectors: Kubernetes namespace and service account
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spire-registration
+  namespace: spire-system
+data:
+  # Registration entry for chat-agent
+  chat-agent.txt: |
+    spiffe://example.org/chat-agent
+    -parentID spiffe://example.org/spire/agent/k8s_psat/demo-cluster/8a8b8c8d-8e8f-8g8h-8i8j-8k8l8m8n8o8p
+    -selector k8s:ns:default
+    -selector k8s:sa:chat-agent
+    -selector k8s:pod-label:app:chat-agent
+    -ttl 3600
+    -x509SVIDTTL 3600
+
+  # Registration entry for database
+  database.txt: |
+    spiffe://example.org/database
+    -parentID spiffe://example.org/spire/agent/k8s_psat/demo-cluster/8a8b8c8d-8e8f-8g8h-8i8j-8k8l8m8n8o8p
+    -selector k8s:ns:default
+    -selector k8s:sa:database
+    -selector k8s:pod-label:app:database
+    -ttl 3600
+    -x509SVIDTTL 3600
+
+---
+# Alternative: CRD-based registration (if using SPIRE Controller Manager)
+# This is a more Kubernetes-native approach
+
+apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterSPIFFEID
+metadata:
+  name: chat-agent
+spec:
+  spiffeIDTemplate: "spiffe://{{ .TrustDomain }}/chat-agent"
+  podSelector:
+    matchLabels:
+      app: chat-agent
+  workloadSelectorTemplates:
+    - "k8s:ns:default"
+    - "k8s:sa:chat-agent"
+    - "k8s:pod-label:app:chat-agent"
+  ttl: "1h"
+
+---
+apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterSPIFFEID
+metadata:
+  name: database
+spec:
+  spiffeIDTemplate: "spiffe://{{ .TrustDomain }}/database"
+  podSelector:
+    matchLabels:
+      app: database
+  workloadSelectorTemplates:
+    - "k8s:ns:default"
+    - "k8s:sa:database"
+    - "k8s:pod-label:app:database"
+  ttl: "1h"

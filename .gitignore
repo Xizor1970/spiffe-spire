@@ -1,0 +1,46 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/chat-agent
+/database
+services/chat-agent/chat-agent
+services/database/database
+
+# Go test files
+*.test
+*.out
+
+# Go workspace file
+go.work
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+dist/
+build/
+
+# Kubernetes local config
+kubeconfig
+*.kubeconfig
+
+# Temporary files
+*.tmp
+*.log
+
+# Docker
+.docker/
+
+# Minikube
+.minikube/
